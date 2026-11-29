@@ -53,6 +53,9 @@ BATCH_SIZE = 64
 EPOCHS = 10
 LEARNING_RATE = 1e-3
 DECISION_THRESHOLD = 0.5
+# Scores closer than this to the decision threshold are shown as "low confidence"
+# in the app (the label itself stays Positive / Negative).
+LOW_CONFIDENCE_MARGIN = 0.15
 
 # ---------------------------------------------------------------------------
 # Original Traditional ML baseline (TF-IDF + LinearSVC).

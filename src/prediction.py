@@ -55,10 +55,13 @@ def predict_sentiment(
     * `score` is the raw sigmoid output of the model in [0, 1]
       (higher = more positive; it is a model score, not a calibrated probability).
     * `label` is "Positive" if score >= threshold, otherwise "Negative".
+    * `low_confidence` is True when the score is within
+      `config.LOW_CONFIDENCE_MARGIN` of the threshold (the model is unsure).
     * Raises ValueError for empty input.
     """
     if review is None or not str(review).strip():
         raise ValueError("Review text is empty.")
     score = float(predict_scores(model, str(review).strip())[0])
     label = "Positive" if score >= threshold else "Negative"
-    return {"label": label, "score": score, "threshold": threshold}
+    low_confidence = abs(score - threshold) < config.LOW_CONFIDENCE_MARGIN
+    return {"label": label, "score": score, "threshold": threshold, "low_confidence": low_confidence}

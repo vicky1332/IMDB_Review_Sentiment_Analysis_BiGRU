@@ -162,7 +162,7 @@ Both implementations were evaluated on the same official IMDb test dataset.
 
 The final model correctly classified 521 more test reviews than the original traditional ML implementation.
 
-This demonstrates the benefit of learning contextual word representations and sequential dependencies for sentiment classification.
+The biggest single gain came from learning word embeddings from IMDb's 50,000 unlabelled reviews. Earlier BiGRU versions whose embeddings started from random values reached only about 88.0% test accuracy and did not beat the TF-IDF baseline.
 
 ## 🛠️ Technologies Used
 
@@ -176,7 +176,7 @@ This demonstrates the benefit of learning contextual word representations and se
 | Model Evaluation | Scikit-learn |
 | Visualization | Matplotlib, Seaborn |
 | Web Application | Streamlit |
-| Development Environment | Jupyter Notebook, Google Colab |
+| Development Environment | Jupyter Notebook (Google Colab-compatible) |
 
 ## 🌐 Streamlit Application
 
@@ -189,6 +189,7 @@ An interactive Streamlit application was developed using the same IMDb-inspired 
 3. Submit the review for sentiment analysis.
 4. Receive a Positive or Negative prediction.
 5. View the model's sigmoid output score and decision threshold.
+6. See a **low-confidence** warning when the score is within ±0.15 of the threshold, i.e. the model is unsure (common for subtle, sarcastic or slang-heavy reviews).
 
 The application loads the complete trained BiGRU ensemble, including text preprocessing and vocabulary handling.
 
@@ -307,6 +308,7 @@ The trained model and evaluation artifacts are saved for application use.
 
 - The model performs binary sentiment classification only.
 - Sarcasm and mixed-opinion reviews can still be challenging.
+- Slang and newer word meanings are not understood. The model learned only from IMDb reviews written before 2011, where words such as "insane" are mostly used literally ("an insane killer"), so a review praising the acting as "insane" can be misclassified.
 - Long reviews are limited to 500 tokens using head-tail cropping.
 - Some overfitting remains despite regularization and ensemble learning.
 - The sigmoid output score is a model score and should not be interpreted as a calibrated probability.

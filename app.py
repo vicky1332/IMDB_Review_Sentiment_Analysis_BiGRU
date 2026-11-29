@@ -233,6 +233,19 @@ st.markdown(
         border-radius: 999px;
     }
 
+    .low-confidence-note {
+        margin-top: 0.9rem;
+        width: 88%;
+        max-width: 340px;
+        background: rgba(245, 197, 24, 0.10);
+        border: 1px solid rgba(245, 197, 24, 0.45);
+        border-radius: 8px;
+        padding: 0.55rem 0.8rem;
+        color: #fde68a;
+        font-size: 0.85rem;
+        line-height: 1.45;
+    }
+
     /* Model Specifications Grid at Bottom */
     .spec-card {
         background: rgba(22, 27, 38, 0.75);
@@ -431,6 +444,13 @@ def main() -> None:
                         result = predict_sentiment(model, cleaned_text, threshold=test_threshold)
                     score = result["score"]
                     pct = max(0.0, min(100.0, score * 100.0))
+                    confidence_note = (
+                        '<div class="low-confidence-note">⚠️ <strong>Low confidence:</strong> '
+                        "the score is close to the decision threshold, so the model is unsure about this review. "
+                        "Subtle, sarcastic or slang-heavy reviews are harder for it.</div>"
+                        if result.get("low_confidence")
+                        else ""
+                    )
 
                     if result["label"] == "Positive":
                         st.markdown(
@@ -445,7 +465,7 @@ def main() -> None:
                                 <div class="score-bar-track">
                                     <div class="score-bar-fill-pos" style="width: {pct:.1f}%;"></div>
                                 </div>
-                            </div>
+                            </div>{confidence_note}
                         </div>
                         """,
                             unsafe_allow_html=True,
@@ -463,7 +483,7 @@ def main() -> None:
                                 <div class="score-bar-track">
                                     <div class="score-bar-fill-neg" style="width: {pct:.1f}%;"></div>
                                 </div>
-                            </div>
+                            </div>{confidence_note}
                         </div>
                         """,
                             unsafe_allow_html=True,
@@ -588,7 +608,7 @@ def main() -> None:
     st.markdown(
         """
     <div style="text-align: center; color: #64748b; font-size: 0.8rem; margin-top: 2rem;">
-        💡 <strong>Note on Model Score:</strong> The displayed value is the raw sigmoid output of the BiGRU model in <code>[0, 1]</code> (higher = more positive). It is a model score, not a calibrated probability. Reviews scoring at or above the decision threshold (chosen on validation data) are classified as <strong>Positive</strong>, all others as <strong>Negative</strong>.
+        💡 <strong>Note on Model Score:</strong> The displayed value is the raw sigmoid output of the BiGRU model in <code>[0, 1]</code> (higher = more positive). It is a model score, not a calibrated probability. Reviews scoring at or above the decision threshold (chosen on validation data) are classified as <strong>Positive</strong>, all others as <strong>Negative</strong>. Scores within ±0.15 of the threshold are flagged as <strong>low confidence</strong>.
     </div>
     """,
         unsafe_allow_html=True,
