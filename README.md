@@ -1,237 +1,331 @@
-# IMDb Movie Review Sentiment Analysis Using Deep Learning (Bidirectional GRU)
+# 🎬 IMDb Movie Review Sentiment Analysis Using Deep Learning (BiGRU)
 
-An upgrade of my earlier **TF-IDF + Linear SVM** IMDb sentiment classifier to a **custom Bidirectional GRU** built with TensorFlow/Keras, served in a Streamlit app that keeps the original app's IMDb-style design.
+A Deep Learning-based Natural Language Processing project that classifies IMDb movie reviews as Positive or Negative using a custom **Bidirectional GRU (BiGRU) ensemble** developed with TensorFlow/Keras.
 
-**Result on the official 25,000-review IMDb test set:** **90.97 % accuracy / 90.94 % F1-score**, compared with 88.89 % / 88.84 % for the original TF-IDF + Linear SVM (**+2.08 accuracy points**).
+This project is an upgrade to my previous traditional Machine Learning implementation using TF-IDF and Linear SVM, achieving improved performance through trainable Word2Vec embeddings and sequential learning.
 
----
+📊 **Final Test Accuracy: 90.97% | F1-Score: 90.94%**
 
-## Project Overview
+## 🚀 Project Overview
 
-* **Task:** binary sentiment classification (Positive / Negative) of raw IMDb movie reviews.
-* **Model:** an ensemble of 3 identical custom BiGRU networks. Their word embeddings are learned **only from IMDb data**: first with our own Word2Vec trained on IMDb's 50,000 unlabelled reviews, then fine-tuned during BiGRU training.
-* **No** BERT/Transformers, pretrained language models, external pretrained Word2Vec/GloVe/FastText vectors, or transfer learning.
-* **End-to-end model:** text cleaning, the vocabulary and sequence preparation are saved *inside* `models/sentiment_bigru.keras`, so the app passes raw review text directly to the model.
+The objective is to develop a sentiment classification system capable of understanding the textual content of movie reviews and predicting their overall sentiment.
 
-## Problem Statement
+Unlike traditional TF-IDF-based approaches, this implementation uses word embeddings and Bidirectional GRUs to learn contextual and sequential information from text.
 
-Given the raw text of a movie review, predict whether its overall sentiment is **Positive** or **Negative**, and show the model's sigmoid output score in `[0, 1]`.
+**Key Features:**
 
-## Dataset
+- Binary sentiment classification (Positive / Negative).
+- Custom Bidirectional GRU architecture.
+- Word2Vec embeddings trained using IMDb review data.
+- Ensemble of three independently trained BiGRU networks.
+- End-to-end text preprocessing and prediction.
+- Interactive Streamlit application.
+- Performance comparison against the original traditional ML model.
 
-[IMDb Large Movie Review Dataset](https://ai.stanford.edu/~amaas/data/sentiment/) (Maas et al., 2011):
+## 📂 Dataset
 
-| Split | Reviews | Labels | Used for |
-|---|---|---|---|
-| Train | 25,000 | 12,500 pos / 12,500 neg | training (19,760) + validation (5,240) |
-| Test | 25,000 | 12,500 pos / 12,500 neg | **final evaluation only (used once)** |
-| Unlabelled (`unsup`) | 50,000 | none | learning word embeddings (Word2Vec) |
+**IMDb Large Movie Review Dataset**
 
-IMDb's train and test sets contain **different movies**. The validation split therefore also keeps movies separate (`StratifiedGroupKFold` by movie id, taken from the dataset's `urls_*.txt` files), so validation scores predict test scores honestly.
+The project uses the official IMDb dataset introduced by Maas et al. (2011).
 
-The dataset is **not** stored in this repository. The notebook downloads the official archive automatically.
+| Dataset Split | Reviews | Purpose |
+|---|---:|---|
+| Training | 25,000 | Model training and validation |
+| Testing | 25,000 | Final model evaluation |
+| Unlabelled | 50,000 | Word2Vec embedding training |
+| **Total** | **100,000** | Labeled and unlabelled reviews |
 
-## Original Traditional ML Approach (Baseline)
+The labeled dataset contains balanced Positive and Negative sentiment classes.
 
-From the original project ([vicky1332/IMDB_Movie_Review_Sentiment](https://github.com/vicky1332/IMDB_Movie_Review_Sentiment), app: [imdbtriv.streamlit.app](https://imdbtriv.streamlit.app/)):
+The original training set was divided into:
 
-```text
-Raw review → TF-IDF (unigrams + bigrams, stop-word removal, sublinear TF) → LinearSVC (C = 1.0) → Positive / Negative
-```
+- Training: 19,760 reviews.
+- Validation: 5,240 reviews.
+- Testing: 25,000 reviews.
 
-| Accuracy | Precision | Recall | F1-score | Confusion matrix |
-|---|---|---|---|---|
-| 88.89 % | 89.20 % | 88.49 % | 88.84 % | `[[11161, 1339], [1439, 11061]]` |
+A movie-grouped stratified validation split was used to prevent reviews from the same movie from appearing in both training and validation sets.
 
-These numbers are kept unchanged for comparison. The original project was not modified.
+The official test dataset was kept untouched during training and hyperparameter tuning.
 
-## BiGRU Architecture
+**Dataset Source:** [IMDb Large Movie Review Dataset – Stanford AI Lab](https://ai.stanford.edu/~amaas/data/sentiment/)
 
-```text
-Raw review text
- → custom_standardization   lowercase · remove HTML · "n't" → " not" · keep ! and ? · drop other punctuation
- → TextVectorization        20,000-word vocabulary (fitted on the training subset only)
- → HeadTailCrop             first 150 + last 350 tokens of long reviews, post-padded to 500
- → Embedding (20,000 × 100) initialised from IMDb-trained Word2Vec, trainable, mask_zero=True
- → SpatialDropout1D (0.4)
- → Bidirectional GRU (64 units per direction, all time steps)
- → masked Global Max Pooling ⊕ Global Average Pooling
- → Dropout (0.5) → Dense (64, ReLU) → Dropout (0.5) → Dense (1, sigmoid)
- × 3 networks (different random seeds) → average of the 3 scores → threshold 0.49 (chosen on validation)
-```
+## 🧠 Deep Learning Workflow
 
-Design choices:
+Raw Movie Review  
+↓  
+Text Preprocessing and Standardization  
+↓  
+TextVectorization and Tokenization  
+↓  
+Integer Sequence Conversion  
+↓  
+Head-Tail Sequence Cropping and Padding  
+↓  
+Word2Vec-Initialized Embedding Layer  
+↓  
+Bidirectional GRU  
+↓  
+Masked Global Max Pooling + Global Average Pooling  
+↓  
+Dense Layers + Dropout  
+↓  
+Sigmoid Output  
+↓  
+Positive / Negative Sentiment
 
-* **Stop words are kept.** Words such as *not, never, no, but* change the meaning of a review, so they stay. Negations like *didn't* are rewritten to *did not*.
-* **Head + tail cropping.** About 8 % of reviews are longer than 500 tokens. Instead of cutting off the ending, where reviewers usually give their verdict, we keep the beginning *and* the end.
-* **Mask-aware pooling.** Padding positions are ignored by both pooling layers. Keras' built-in `GlobalMaxPooling1D` ignores the mask, so the project uses a small custom layer instead.
+## ⚙️ Model Architecture
 
-## Embedding Implementation
+The project uses a custom Bidirectional GRU architecture implemented using TensorFlow and Keras.
 
-1. **Word2Vec, trained by us** (gensim, skip-gram, 100 dimensions, window 5, 5 epochs) on **69,760 IMDb reviews**: the 50,000 unlabelled reviews plus the *text* of the training-subset reviews (no labels). Validation and test reviews are excluded. The vectors learn meaning from context, e.g. *excellent → outstanding, exceptional, fantastic, superb*; *boring → dull, tedious, uninteresting*.
-2. The **Embedding layer starts from these vectors** (100 % of the 20,000-word vocabulary was covered) and is **trainable**, so back-propagation keeps adjusting the vectors for the sentiment task during BiGRU training.
+### 1. Text Preprocessing
 
-Why this matters: when embeddings were learned **from random values** using only the ~20,000 labelled reviews, the BiGRU memorised the training set and reached only ~88 % test accuracy. Unlabelled in-domain text lets the model learn word meanings without needing more labels.
+Implemented custom text standardization:
 
-## Training Workflow
+- Lowercase conversion.
+- HTML tag removal.
+- Negation handling (e.g., converting "didn't" into "did not").
+- Retaining sentiment-important words such as "not", "never", and "but".
+- Preserving useful punctuation such as exclamation and question marks.
 
-1. **Split:** official training set → 19,760 train / 5,240 validation, grouped by movie (0 shared movies), stratified by label.
-2. **Vocabulary:** `TextVectorization.adapt` on the training subset only.
-3. **Embeddings:** Word2Vec on unlabelled reviews + training-subset text, then copied into the Embedding layer.
-4. **Training:** 3 BiGRUs (seeds 42–44), Adam (lr 1e-3), binary cross-entropy, batch size 64, with
-   * `EarlyStopping(monitor="val_loss", patience=2, restore_best_weights=True)`
-   * `ModelCheckpoint(monitor="val_loss", save_best_only=True)`
-   * `ReduceLROnPlateau(monitor="val_loss", factor=0.5, patience=1)`
-5. **Model selection (validation only):** the 3-model average (90.44 % validation accuracy) beat the best single model (90.10 %), so the ensemble was kept. The decision threshold, 0.49, was also chosen on validation.
-6. **Final test evaluation:** done once, on the untouched official test set.
+### 2. Word Embedding using Word2Vec
 
-### Over-fitting check
+Instead of relying on externally pretrained embeddings, Word2Vec embeddings were trained from scratch using IMDb review data.
 
-EarlyStopping restored each network at the epoch with the lowest validation loss (epochs 3, 5 and 3). Measured with dropout off:
+**Configuration:**
 
-| Network | Train acc. | Validation acc. | Gap |
-|---|---|---|---|
-| BiGRU 1 | 94.50 % | 89.81 % | 4.69 pp |
-| BiGRU 2 | 97.44 % | 90.10 % | 7.34 pp |
-| BiGRU 3 | 94.50 % | 89.92 % | 4.58 pp |
+- Algorithm: Skip-gram.
+- Embedding dimensions: 100.
+- Window size: 5.
+- Training epochs: 5.
+- Embedding vocabulary: 20,000 words.
 
-The first random-embedding BiGRU reached 98.7 % training accuracy while its validation loss kept rising, a gap of about 11 points. Validation (90.50 % at the chosen threshold) and test (90.97 %) now agree closely, so the model generalises to unseen movies.
+The embeddings were initialized using the learned Word2Vec vectors and subsequently fine-tuned during BiGRU training through backpropagation.
 
-![Training history](reports/figures/training_history.png)
+### 3. Bidirectional GRU
 
-## Evaluation Results (official IMDb test set, 25,000 reviews)
+The custom classification architecture includes:
 
-| Metric | Score |
+- Embedding Layer (20,000 × 100).
+- SpatialDropout1D (0.4).
+- Bidirectional GRU (64 units per direction).
+- Mask-aware Global Max Pooling.
+- Mask-aware Global Average Pooling.
+- Dropout (0.5).
+- Dense Layer (64 neurons, ReLU).
+- Dropout (0.5).
+- Output Layer (1 neuron, Sigmoid).
+
+### 4. Ensemble Learning
+
+Three independently trained BiGRU networks with different random seeds were combined.
+
+Their prediction scores were averaged to generate the final sentiment score.
+
+The decision threshold (0.49) was selected using validation data.
+
+This ensemble approach improved validation performance compared with the best individual network.
+
+## 📊 Model Performance
+
+The final BiGRU ensemble was evaluated on the official 25,000-review IMDb test dataset.
+
+### Final BiGRU Evaluation Results
+
+| Evaluation Metric | Test Performance |
+|---|---:|
+| Accuracy | **90.97%** |
+| Precision | **91.27%** |
+| Recall | **90.62%** |
+| F1-Score | **90.94%** |
+| ROC-AUC | **0.9696** |
+
+### Traditional ML vs Deep Learning
+
+One of the primary objectives of this project was to improve upon the traditional Machine Learning approach developed previously.
+
+Both implementations were evaluated on the same official IMDb test dataset.
+
+| Evaluation Metric | TF-IDF + Linear SVM | BiGRU Ensemble |
+|---|---:|---:|
+| Accuracy | 88.89% | **90.97%** |
+| Precision | 89.20% | **91.27%** |
+| Recall | 88.49% | **90.62%** |
+| F1-Score | 88.84% | **90.94%** |
+
+### 📈 Performance Improvement
+
+- **Accuracy:** Improved by 2.08 percentage points.
+- **Precision:** Improved by 2.07 percentage points.
+- **Recall:** Improved by 2.13 percentage points.
+- **F1-Score:** Improved by 2.10 percentage points.
+- **Misclassified Reviews:** Reduced from 2,778 to 2,257.
+
+The final model correctly classified 521 more test reviews than the original traditional ML implementation.
+
+This demonstrates the benefit of learning contextual word representations and sequential dependencies for sentiment classification.
+
+## 🛠️ Technologies Used
+
+| Category | Technologies |
 |---|---|
-| **Accuracy** | **90.97 %** |
-| **Precision** | **91.27 %** |
-| **Recall** | **90.62 %** |
-| **F1-score** | **90.94 %** |
-| **ROC-AUC** | **0.9696** |
+| Programming Language | Python |
+| Deep Learning | TensorFlow, Keras |
+| NLP | TextVectorization, Word2Vec, BiGRU |
+| Word Embeddings | Gensim |
+| Data Processing | NumPy, Pandas |
+| Model Evaluation | Scikit-learn |
+| Visualization | Matplotlib, Seaborn |
+| Web Application | Streamlit |
+| Development Environment | Jupyter Notebook, Google Colab |
 
-Confusion matrix (rows = actual, columns = predicted; order Negative, Positive):
+## 🌐 Streamlit Application
 
-```text
-[[11416  1084]
- [ 1173 11327]]
-```
+An interactive Streamlit application was developed using the same IMDb-inspired dark theme and gold-accented design as the original ML application.
 
-![Confusion matrix and ROC curve](reports/figures/confusion_matrix_roc.png)
+**Application Features:**
 
-## Traditional ML vs BiGRU Comparison
+1. Select a movie from the available movie list.
+2. Enter a movie review.
+3. Submit the review for sentiment analysis.
+4. Receive a Positive or Negative prediction.
+5. View the model's sigmoid output score and decision threshold.
 
-| Metric | TF-IDF + Linear SVM | BiGRU ensemble (this project) | Difference |
-|---|---|---|---|
-| Accuracy | 88.89 % | **90.97 %** | **+2.08 pp** |
-| Precision | 89.20 % | **91.27 %** | **+2.07 pp** |
-| Recall | 88.49 % | **90.62 %** | **+2.13 pp** |
-| F1-score | 88.84 % | **90.94 %** | **+2.10 pp** |
-| Misclassified test reviews | 2,778 | **2,257** | **−521** |
+The application loads the complete trained BiGRU ensemble, including text preprocessing and vocabulary handling.
 
-![Baseline vs BiGRU](reports/figures/baseline_vs_bigru.png)
+The selected movie title is used only for interface context and is not passed to the model.
 
-*(The chart's y-axis starts at 84 %.)*
+**Note:** The public Streamlit deployment URL will be added here once deployment is completed.
 
-### How we got there: every BiGRU attempt
-
-| Version | Main change | Test accuracy | Test F1 |
-|---|---|---|---|
-| TF-IDF + Linear SVM (baseline) | — | 88.89 % | 88.84 % |
-| BiGRU v1 | random 25k × 128 embedding, first 500 tokens only | 88.04 % | 87.94 % |
-| BiGRU v2 | smaller embedding, stronger dropout, head + tail crop, masked pooling, 3-model ensemble | 88.05 % | 87.78 % |
-| **BiGRU v3 (final)** | **embeddings initialised from IMDb-trained Word2Vec + movie-grouped validation** | **90.97 %** | **90.94 %** |
-
-Lessons:
-
-* **TF-IDF + linear SVM is a strong IMDb baseline.** A recurrent network that learns word meanings from only ~20k labelled reviews could not beat it; it memorised the training data.
-* **v2's regularisation reduced over-fitting, but word meaning was still the bottleneck.** Learning embeddings from IMDb's own unlabelled reviews fixed that and was responsible for the +2.9-point jump from v2 to v3.
-* **A random validation split on IMDb is optimistic.** v2 scored 89.0 % on a random validation split but only 88.05 % on the test set. Grouping the split by movie made validation trustworthy.
-
-## Streamlit Application
-
-`app.py` keeps the look of the original app (IMDb-inspired dark theme, gold accents, header, movie selector, review box, **Analyze Sentiment** button, result card, model/metrics section) and swaps in the BiGRU:
-
-1. Select a movie (UI context only; it is **not** a model input) and write a review.
-2. Click **Analyze Sentiment**. The raw text is sent to the saved end-to-end model.
-3. The app shows **POSITIVE** or **NEGATIVE** with the **model score** (sigmoid output, not a calibrated probability) and the decision threshold.
-4. Empty input shows a warning, and prediction errors are caught and shown.
-5. The model is loaded once with `st.cache_resource`. The metrics panel reads the actual results from `models/metrics.json`.
-
-**Live app:** *not deployed yet. Add the URL here after deployment.*
-
-## Technologies Used
-
-* **Deep learning:** TensorFlow 2.21 / Keras 3.15 (`TextVectorization`, `Embedding`, `Bidirectional`, `GRU`, custom layers)
-* **Word embeddings:** gensim 4.4 Word2Vec (trained on IMDb data only)
-* **Data and evaluation:** NumPy, pandas, scikit-learn, Matplotlib, Seaborn
-* **App:** Streamlit 1.58
-* **Environment:** Python 3.13, Jupyter
-
-## Project Structure
+## 📁 Project Structure
 
 ```text
-IMDB_Review_Sentiment_Analysis_GRU/
-├── app.py                         # Streamlit app
-├── notebooks/
-│   └── IMDb_Movie_Review_Sentiment_BiGRU.ipynb   # 18-section notebook, executed with outputs
+IMDB_Review_Sentiment_Analysis_BiGRU/
+│
+├── .streamlit/
+│   └── config.toml
+│
 ├── models/
-│   ├── sentiment_bigru.keras      # end-to-end model: raw text → score (3-BiGRU ensemble, ~25 MB)
-│   ├── metrics.json               # actual test metrics, hyperparameters, training history
-│   ├── vectorizer_config.json     # preprocessing settings (human-readable)
-│   └── vocabulary.txt             # 20,000-word vocabulary
-├── src/
-│   ├── config.py                  # paths, defaults, original baseline metrics
-│   ├── preprocessing.py           # data loading, custom_standardization, HeadTailCrop
-│   ├── model.py                   # BiGRU builder, MaskedGlobalMaxPooling1D
-│   └── prediction.py              # model loading and raw-text prediction
-├── scripts/
-│   ├── experiments.py             # validation-only improvement experiments
-│   └── tune_hyperparameters.py    # earlier validation tuning round
+│   ├── sentiment_bigru.keras
+│   ├── metrics.json
+│   ├── vectorizer_config.json
+│   └── vocabulary.txt
+│
+├── notebooks/
+│   └── IMDb_Movie_Review_Sentiment_BiGRU.ipynb
+│
 ├── reports/
-│   ├── figures/                   # EDA, training curves, confusion matrix/ROC, comparison
-│   ├── experiments.csv            # experiment results (validation only)
-│   └── tuning_results.csv         # earlier tuning results (validation only)
-├── .streamlit/config.toml         # dark theme
-├── requirements.txt               # app / deployment dependencies
-├── requirements-dev.txt           # + notebook / training dependencies
-└── .gitignore                     # excludes data/, checkpoints, logs
+│   ├── figures/
+│   ├── experiments.csv
+│   └── tuning_results.csv
+│
+├── scripts/
+│   ├── experiments.py
+│   └── tune_hyperparameters.py
+│
+├── src/
+│   ├── config.py
+│   ├── preprocessing.py
+│   ├── model.py
+│   └── prediction.py
+│
+├── app.py
+├── requirements.txt
+├── requirements-dev.txt
+├── README.md
+└── .gitignore
 ```
 
-## Local Installation and Execution
+## 💻 Run the Project Locally
+
+### 1. Clone the Repository
 
 ```bash
-git clone <your-repository-url>
-cd IMDB_Review_Sentiment_Analysis_GRU
+git clone https://github.com/vicky1332/IMDB_Review_Sentiment_Analysis_BiGRU.git
 
-# Run the app (uses the trained model in models/; no dataset needed)
+cd IMDB_Review_Sentiment_Analysis_BiGRU
+```
+
+### 2. Create a Virtual Environment
+
+```bash
+python -m venv venv
+```
+
+Activate it:
+
+**Windows:**
+```bash
+venv\Scripts\activate
+```
+
+**Linux/macOS:**
+```bash
+source venv/bin/activate
+```
+
+### 3. Install Dependencies
+
+```bash
 pip install -r requirements.txt
-streamlit run app.py
+```
 
-# Re-train (optional): installs notebook dependencies, then run all cells
+### 4. Run the Streamlit Application
+
+```bash
+streamlit run app.py
+```
+
+Open the local application using:
+
+```text
+http://localhost:8501
+```
+
+### 5. Retrain the Model (Optional)
+
+Install the additional development dependencies:
+
+```bash
 pip install -r requirements-dev.txt
+```
+
+Open the notebook:
+
+```bash
 jupyter notebook notebooks/IMDb_Movie_Review_Sentiment_BiGRU.ipynb
 ```
 
-Re-training time on a laptop CPU: about 1.5–2 hours (Word2Vec ≈ 3 min, then 17 BiGRU epochs at ≈ 4–5 min each). The recorded run took longer because Windows throttled it while the screen was off. A Google Colab GPU should be much faster (estimated 20–30 min; not measured). The notebook runs on Colab as-is: it downloads the dataset and installs gensim if needed, then downloads a zip of the trained model files at the end. Set `QUICK_RUN = True` for a quick smoke test on a small subset.
+Execute the notebook from beginning to end to reproduce the training and evaluation workflow.
 
-## Deployment (Streamlit Community Cloud)
+The notebook automatically downloads the official IMDb dataset and prepares the model.
 
-1. Push the project to a GitHub repository. `models/sentiment_bigru.keras` (~25 MB) and `models/metrics.json` must be included; `data/` and checkpoints are ignored.
-2. Go to [share.streamlit.io](https://share.streamlit.io/) → **Create app** → pick the repository and branch, and set **Main file path** to `app.py`.
-3. Under **Advanced settings**, choose **Python 3.12** (or 3.13). `requirements.txt` pins `tensorflow-cpu==2.21.0` and `keras==3.15.1`, the same versions used to save the model.
-4. Deploy. The first build installs TensorFlow and takes a few minutes. Then add the app URL to this README.
+It also supports a `QUICK_RUN` option for a smaller smoke test.
 
-The app only needs `app.py`, `src/`, `models/` and `requirements.txt`. It does not use the dataset or the original ML project.
+The trained model and evaluation artifacts are saved for application use.
 
-## Limitations and Future Improvements
+## ⚠️ Limitations
 
-* **Hard cases remain.** Sarcasm and mixed opinions are still difficult: *"Not bad at all… genuinely funny and moving"* scored 0.49, just under the 0.49 threshold (Negative). *"Stunning visuals, but the story never comes together"* is correctly Negative (0.27), but with low confidence.
-* **Binary only.** The model has no Neutral class, and the score is not a calibrated probability.
-* **Some over-fitting remains** (train–validation gap of 4.6–7.3 points), although validation and test now agree.
-* **Long reviews are cropped** to 500 tokens (first 150 + last 350).
-* **Slow CPU training.** Each epoch takes about 4–5 minutes on a laptop CPU; a GPU makes re-training much faster.
-* **Ideas (still without external pretrained models):** FastText-style sub-word vectors trained on the same IMDb text, a convolutional n-gram layer before the GRU, attention pooling, or probability calibration on the validation set.
+- The model performs binary sentiment classification only.
+- Sarcasm and mixed-opinion reviews can still be challenging.
+- Long reviews are limited to 500 tokens using head-tail cropping.
+- Some overfitting remains despite regularization and ensemble learning.
+- The sigmoid output score is a model score and should not be interpreted as a calibrated probability.
+- Retraining the complete ensemble can be computationally expensive on CPU-only systems.
 
-## Author
+## 🔮 Future Improvements
 
-**Trivikram K**
+- Explore attention mechanisms for better contextual representations.
+- Experiment with alternative recurrent architectures such as LSTM.
+- Investigate subword-based word embeddings.
+- Explore probability calibration.
+- Extend the classifier to include Neutral sentiment.
+- Experiment with hybrid CNN-GRU architectures.
+
+## 👨‍💻 Author
+
+**Trivikram Kambhampati**
+
+
+---
+
+© 2026 Trivikram K. All Rights Reserved.
