@@ -1,0 +1,2 @@
+config,vocab,crop,head,tail,emb,gru,sdrop,drop,dense,lr,batch,l2,conv,seq_len,best_epoch,epochs_run,val_loss,val_accuracy,train_accuracy,gap_pp,val_acc_by_epoch,minutes
+H1,20000,head_tail,150,350,64,64,0.4,0.5,64,0.001,64,0.0,0,500,2,4,0.2835,0.8854,0.9614,7.6,0.8748 0.8854 0.8752 0.8844,14.0

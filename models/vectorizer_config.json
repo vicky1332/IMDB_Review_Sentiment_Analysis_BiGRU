@@ -1,0 +1,14 @@
+{
+  "max_tokens": 20000,
+  "standardize": "custom_standardization (lowercase, strip HTML, n't -> not, keep ! ?, drop other punctuation)",
+  "split": "whitespace",
+  "output_mode": "int",
+  "padding_index": 0,
+  "oov_index": 1,
+  "head_tokens": 150,
+  "tail_tokens": 350,
+  "sequence_length": 500,
+  "padding": "post, masked (mask_zero=True)",
+  "vocabulary_size": 20000,
+  "fitted_on": "19,760 training reviews only (validation and test excluded)"
+}

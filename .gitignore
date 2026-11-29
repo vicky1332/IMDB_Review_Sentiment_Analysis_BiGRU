@@ -1,0 +1,30 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.venv/
+venv/
+env/
+
+# Jupyter
+.ipynb_checkpoints/
+
+# Dataset, caches and local backups (too large for GitHub; the dataset is
+# downloaded automatically by the notebook)
+data/
+
+# Intermediate training checkpoints (final model is models/sentiment_bigru.keras)
+models/bigru_best_checkpoint.keras
+models/bigru_member*_best.keras
+
+# Experiment by-products and logs
+reports/val_scores/
+reports/*.log
+reports/exp_log_*.txt
+
+# OS / Editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

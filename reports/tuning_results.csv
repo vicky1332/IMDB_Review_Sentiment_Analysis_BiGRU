@@ -1,0 +1,5 @@
+config,seq_len,vocab,emb,gru,dropout,pooling,sdrop,best_epoch,epochs_run,val_loss,val_accuracy,val_auc,minutes
+A,400,20000,128,64,0.3,last,0.0,2,4,0.3257,0.8698,0.9467,12.4
+B,400,20000,128,64,0.3,maxavg,0.2,2,4,0.3014,0.8774,0.9548,15.3
+C,400,30000,128,64,0.4,maxavg,0.3,2,4,0.3014,0.8734,0.9544,10.7
+E,400,20000,64,64,0.4,maxavg,0.3,0.0005,2,4,0.2846,0.8796,0.952,9.4

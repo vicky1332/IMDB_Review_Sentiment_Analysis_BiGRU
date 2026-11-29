@@ -1,0 +1,8 @@
+# Everything needed to run the training notebook and experiment scripts locally.
+-r requirements.txt
+scikit-learn==1.6.1
+matplotlib==3.11.0
+seaborn==0.13.2
+gensim==4.4.0          # trains our own Word2Vec on IMDb's unlabelled reviews
+jupyter
+nbformat
